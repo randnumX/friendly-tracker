@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Weekly Time Tracker – Categories & Goals</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #020617;
+        --card-bg: rgba(15, 23, 42, 0.96);
+        --accent: #6366f1;
+        --accent-soft: rgba(99, 102, 241, 0.25);
+        --accent-2: #22c55e;
+        --accent-3: #f97316;
+        --text-main: #f9fafb;
+        --text-muted: #9ca3af;
+        --border-subtle: rgba(148, 163, 184, 0.45);
+        --danger: #fb7185;
+        --shadow-strong: 0 22px 60px rgba(15, 23, 42, 0.9);
+        --chip-bg: rgba(15, 23, 42, 0.96);
+      }
+
+      :root.theme-light {
+        --bg: #f3f4f6;
+        --card-bg: #ffffff;
+        --accent: #4f46e5;
+        --accent-soft: rgba(79, 70, 229, 0.14);
+        --accent-2: #16a34a;
+        --accent-3: #ea580c;
+        --text-main: #020617;
+        --text-muted: #6b7280;
+        --border-subtle: #e5e7eb;
+        --danger: #b91c1c;
+        --shadow-strong: 0 18px 50px rgba(15, 23, 42, 0.15);
+        --chip-bg: #f9fafb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+          "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top, #0b1120 0%, var(--bg) 55%, #000 100%);
+        color: var(--text-main);
+        display: flex;
+        justify-content: center;
+        padding: 16px;
+        transition: background 0.35s ease;
+      }
+
+      :root.theme-light body {
+        background: radial-gradient(circle at top, #e5e7eb 0%, #f9fafb 40%, #e5e7eb 100%);
+      }
+
+      #app-root {
+        width: 100%;
+        max-width: 960px;
+      }
+
+      .app-shell {
+        position: relative;
+        background: radial-gradient(circle at top left, #111827 0, var(--bg) 60%);
+        border-radius: 24px;
+        border: 1px solid var(--border-subtle);
+        box-shadow: var(--shadow-strong);
+        padding: 18px 16px 20px;
+        overflow: hidden;
+        transition: background 0.35s ease, border-color 0.35s ease,
+          box-shadow 0.35s ease;
+      }
+
+      :root.theme-light .app-shell {
+        background: linear-gradient(145deg, #f9fafb, #e5e7eb);
+      }
+
+      @media (min-width: 640px) {
+        .app-shell {
+          padding: 22px 24px 24px;
+        }
+      }
+
+      .glow {
+        position: absolute;
+        pointer-events: none;
+        filter: blur(2px);
+      }
+
+      .glow-blue {
+        inset: -110px auto auto -80px;
+        width: 240px;
+        height: 240px;
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.3), transparent 70%);
+      }
+
+      .glow-violet {
+        inset: auto -120px -140px auto;
+        width: 260px;
+        height: 260px;
+        background: radial-gradient(circle, rgba(168, 85, 247, 0.3), transparent 70%);
+      }
+
+      :root.theme-light .glow-blue,
+      :root.theme-light .glow-violet {
+        opacity: 0.4;
+      }
+
+      .app-inner {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Header */
+      .app-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .app-title {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .app-title h1 {
+        margin: 0;
+        font-size: 1.55rem;
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: var(--chip-bg);
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .pill-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent-2);
+        box-shadow: 0 0 12px rgba(34, 197, 94, 0.8);
+      }
+
+      .subtitle {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .header-right {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-end;
+      }
+
+      .small-tag {
+        font-size: 10px;
+        color: var(--text-muted);
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: var(--chip-bg);
+        white-space: nowrap;
+      }
+
+      .theme-toggle-btn {
+        font-family: inherit;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: var(--chip-bg);
+        color: var(--text-muted);
+        font-size: 11px;
+        padding: 4px 8px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .theme-toggle-btn span.icon {
+        font-size: 13px;
+      }
+
+      /* Week summary */
+      .week-summary {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 10px;
+      }
+
+      @media (max-width: 720px) {
+        .week-summary {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--card-bg);
+        border-radius: 18px;
+        padding: 12px 12px 10px;
+        border: 1px solid rgba(51, 65, 85, 0.8);
+        backdrop-filter: blur(18px);
+        transition: background 0.35s ease, border-color 0.35s ease;
+      }
+
+      :root.theme-light .card {
+        border-color: #e5e7eb;
+      }
+
+      .card-label {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+
+      .headline-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .headline-row .time-main {
+        font-size: 1.8rem;
+        font-weight: 600;
+      }
+
+      .headline-row .caption {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .summary-subrow {
+        margin-top: 7px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .chip {
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: var(--chip-bg);
+        border: 1px solid var(--border-subtle);
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .chip-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .badge-soft {
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(34, 197, 94, 0.08);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        color: #6ee7b7;
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      :root.theme-light .badge-soft {
+        background: rgba(22, 163, 74, 0.08);
+        color: #047857;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(31, 41, 55, 0.9);
+        overflow: hidden;
+        margin-top: 6px;
+        position: relative;
+      }
+
+      :root.theme-light .progress-track {
+        background: #e5e7eb;
+        border-color: #d1d5db;
+      }
+
+      .progress-fill {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #22c55e, #a855f7, #3b82f6);
+        width: 0%;
+        transition: width 0.35s ease-out;
+      }
+
+      .progress-meta {
+        margin-top: 4px;
+        font-size: 11px;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .tiny-text {
+        font-size: 10px;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+
+      /* Tabs */
+      .tabs-row {
+        margin-top: 16px;
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(51, 65, 85, 0.9);
+      }
+
+      :root.theme-light .tabs-row {
+        background: #e5e7eb;
+        border-color: #d1d5db;
+      }
+
+      .tab-btn {
+        border-radius: 999px;
+        border: none;
+        padding: 5px 12px;
+        font-size: 12px;
+        cursor: pointer;
+        background: transparent;
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: inherit;
+      }
+
+      .tab-btn span.icon {
+        font-size: 13px;
+      }
+
+      .tab-btn.active {
+        background: #0b1120;
+        color: #f9fafb;
+      }
+
+      :root.theme-light .tab-btn.active {
+        background: #ffffff;
+        color: #111827;
+      }
+
+      /* Sections */
+      .sections-wrap {
+        margin-top: 14px;
+      }
+
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .section-header h2 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .section-subtitle {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .section-right-note {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Categories & Goals */
+      .category-list,
+      .goal-list {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .category-card,
+      .goal-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        border: 1px solid rgba(55, 65, 81, 0.95);
+        padding: 10px 10px 8px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) auto;
+        gap: 8px;
+        animation: cardIn 0.22s ease-out;
+      }
+
+      :root.theme-light .category-card,
+      :root.theme-light .goal-card {
+        border-color: #e5e7eb;
+      }
+
+      @keyframes cardIn {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 640px) {
+        .category-card,
+        .goal-card {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .item-main {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .item-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .item-title-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .item-title {
+        margin: 0;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .item-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        flex-shrink: 0;
+      }
+
+      .item-meta {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .item-pill {
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        font-size: 10px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .item-pill.done {
+        border-color: rgba(34, 197, 94, 0.6);
+        color: #bbf7d0;
+        background: rgba(22, 163, 74, 0.1);
+      }
+
+      :root.theme-light .item-pill.done {
+        color: #166534;
+        background: rgba(22, 163, 74, 0.08);
+      }
+
+      .item-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      @media (max-width: 640px) {
+        .item-actions {
+          flex-direction: row;
+          align-items: center;
+        }
+      }
+
+      .session-label {
+        font-size: 10px;
+        color: var(--text-muted);
+        text-align: right;
+      }
+
+      .session-time {
+        font-size: 0.95rem;
+        font-weight: 500;
+      }
+
+      .button-row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        font-family: inherit;
+        border-radius: 999px;
+        border: none;
+        cursor: pointer;
+        font-size: 12px;
+        padding: 7px 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      .btn-primary {
+        background: radial-gradient(circle at top left, #4ade80, #22c55e);
+        color: #062c1a;
+        font-weight: 600;
+      }
+
+      .btn-ghost {
+        background: var(--chip-bg);
+        color: var(--text-muted);
+        border: 1px solid rgba(75, 85, 99, 0.9);
+      }
+
+      :root.theme-light .btn-ghost {
+        border-color: #d1d5db;
+      }
+
+      .btn-danger {
+        background: rgba(127, 29, 29, 0.9);
+        color: #fecaca;
+        border: 1px solid rgba(248, 113, 113, 0.9);
+      }
+
+      :root.theme-light .btn-danger {
+        background: #fee2e2;
+        color: #7f1d1d;
+        border-color: #fecaca;
+      }
+
+      /* Add forms */
+      .add-card {
+        margin-top: 12px;
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 10px 10px 8px;
+        border: 1px dashed rgba(75, 85, 99, 0.95);
+      }
+
+      :root.theme-light .add-card {
+        border-color: #d4d4d8;
+      }
+
+      .add-grid {
+        display: grid;
+        grid-template-columns: 1.3fr 0.8fr auto;
+        gap: 8px;
+      }
+
+      .add-grid-goals {
+        grid-template-columns: 1.3fr 0.8fr auto;
+      }
+
+      @media (max-width: 640px) {
+        .add-grid,
+        .add-grid-goals {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .field-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+      }
+
+      input[type="text"],
+      input[type="number"],
+      select {
+        width: 100%;
+        padding: 7px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(55, 65, 81, 0.95);
+        background: rgba(15, 23, 42, 0.98);
+        color: var(--text-main);
+        font-size: 12px;
+        outline: none;
+      }
+
+      :root.theme-light input[type="text"],
+      :root.theme-light input[type="number"],
+      :root.theme-light select {
+        background: #f9fafb;
+        border-color: #d1d5db;
+        color: #111827;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent-soft);
+      }
+
+      .error-text {
+        margin-top: 4px;
+        font-size: 11px;
+        color: var(--danger);
+      }
+
+      .empty-state {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      .assign-card {
+        margin-top: 10px;
+      }
+
+      .assign-list {
+        margin-top: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .assign-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+        gap: 6px;
+        align-items: center;
+      }
+
+      @media (max-width: 720px) {
+        .assign-row {
+          grid-template-columns: 1fr;
+          align-items: stretch;
+        }
+      }
+
+      .assign-meta-main {
+        font-size: 13px;
+      }
+
+      .assign-meta-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .goal-edit-inputs {
+        margin-top: 6px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) auto;
+        gap: 6px;
+      }
+
+      @media (max-width: 640px) {
+        .goal-edit-inputs {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .info-note {
+        font-size: 10px;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+
+      .export-card {
+        margin-top: 14px;
+      }
+
+      .export-buttons {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app-root"></div>
+
+    <script>
+      // ====== Data model & utilities ======
+      const STORAGE_KEY = "timeTracker_categories_goals_v1";
+      const THEME_KEY = "timeTracker_theme_v1";
+
+      function startOfWeek(date = new Date()) {
+        const d = new Date(date);
+        const day = d.getDay(); // 0=Sun
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday
+        d.setHours(0, 0, 0, 0);
+        d.setDate(diff);
+        return d;
+      }
+
+      const WEEK_START = startOfWeek();
+
+      function formatTime(ms) {
+        const totalSeconds = Math.floor(ms / 1000);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        const pad = (n) => String(n).padStart(2, "0");
+        return {
+          hours,
+          minutes,
+          seconds,
+          label: pad(hours) + ":" + pad(minutes) + ":" + pad(seconds),
+        };
+      }
+
+      function shortLabel(ms) {
+        const { hours, minutes } = formatTime(ms);
+        if (ms <= 0) return "0m";
+        if (hours === 0) return minutes + "m";
+        return hours + "h " + minutes + "m";
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveState(state) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function loadTheme() {
+        try {
+          const raw = localStorage.getItem(THEME_KEY);
+          if (!raw) return "dark";
+          return raw === "light" ? "light" : "dark";
+        } catch (e) {
+          return "dark";
+        }
+      }
+
+      function saveTheme(theme) {
+        localStorage.setItem(THEME_KEY, theme);
+      }
+
+      function defaultCategories() {
+        return [
+          {
+            id: "c1",
+            name: "Deep Work / Coding",
+            weeklyMinutes: 600,
+            color: "#22c55e",
+            sessions: [],
+          },
+          {
+            id: "c2",
+            name: "Fitness / Movement",
+            weeklyMinutes: 300,
+            color: "#3b82f6",
+            sessions: [],
+          },
+          {
+            id: "c3",
+            name: "Reading / Learning",
+            weeklyMinutes: 240,
+            color: "#a855f7",
+            sessions: [],
+          },
+        ];
+      }
+
+      function defaultGoals() {
+        return [
+          {
+            id: "g1",
+            name: "Master DSA",
+            requiredMinutes: 1800, // 30h
+          },
+          {
+            id: "g2",
+            name: "Ship Portfolio Website",
+            requiredMinutes: 900, // 15h
+          },
+        ];
+      }
+
+      // ====== Global state ======
+      let state = {
+        theme: loadTheme(),
+        activeTab: "categories", // 'categories' | 'goals'
+        categories: defaultCategories(),
+        goals: defaultGoals(),
+        activeCategoryId: null,
+        activeStart: null, // timestamp ms
+        errorCategories: "",
+        errorGoals: "",
+      };
+
+      const loaded = loadState();
+      if (loaded) {
+        state = {
+          ...state,
+          ...loaded,
+        };
+      }
+
+      if (!Array.isArray(state.categories)) state.categories = defaultCategories();
+      if (!Array.isArray(state.goals)) state.goals = defaultGoals();
+
+      function persistState() {
+        saveState({
+          theme: state.theme,
+          activeTab: state.activeTab,
+          categories: state.categories,
+          goals: state.goals,
+          activeCategoryId: state.activeCategoryId,
+          activeStart: state.activeStart,
+          errorCategories: state.errorCategories,
+          errorGoals: state.errorGoals,
+        });
+      }
+
+      function updateState(mutator) {
+        mutator(state);
+        persistState();
+        render();
+      }
+
+      function categoryWeeklyMs(category, nowTs) {
+        let total = 0;
+        const weekStartMs = WEEK_START.getTime();
+        (category.sessions || []).forEach((s) => {
+          const sStart = new Date(s.start).getTime();
+          const sEnd = new Date(s.end).getTime();
+          if (isNaN(sStart) || isNaN(sEnd)) return;
+          if (sStart < weekStartMs) return;
+          total += Math.max(0, sEnd - sStart);
+        });
+        if (state.activeCategoryId === category.id && state.activeStart) {
+          total += Math.max(0, nowTs - state.activeStart);
+        }
+        return total;
+      }
+
+      function categoryWeeklyPercent(category, nowTs) {
+        const done = categoryWeeklyMs(category, nowTs);
+        const target = category.weeklyMinutes * 60 * 1000;
+        if (!target) return 0;
+        return Math.min(100, Math.round((done / target) * 100));
+      }
+
+      function goalTotalMs(goal) {
+        let total = 0;
+        state.categories.forEach((cat) => {
+          (cat.sessions || []).forEach((s) => {
+            if (s.assignedGoalId === goal.id) {
+              const sStart = new Date(s.start).getTime();
+              const sEnd = new Date(s.end).getTime();
+              if (isNaN(sStart) || isNaN(sEnd)) return;
+              total += Math.max(0, sEnd - sStart);
+            }
+          });
+        });
+        return total;
+      }
+
+      function goalPercent(goal) {
+        const total = goalTotalMs(goal);
+        const target = goal.requiredMinutes * 60 * 1000;
+        if (!target) return 0;
+        return Math.round((total / target) * 100); // can exceed 100
+      }
+
+      function allUnassignedSessionsThisWeek(nowTs) {
+        const rows = [];
+        const weekStartMs = WEEK_START.getTime();
+        state.categories.forEach((cat) => {
+          (cat.sessions || []).forEach((s) => {
+            if (s.assignedGoalId) return;
+            const sStart = new Date(s.start).getTime();
+            const sEnd = new Date(s.end).getTime();
+            if (isNaN(sStart) || isNaN(sEnd)) return;
+            if (sStart < weekStartMs) return;
+            const duration = Math.max(0, sEnd - sStart);
+            rows.push({
+              categoryId: cat.id,
+              categoryName: cat.name,
+              sessionId: s.id,
+              start: s.start,
+              end: s.end,
+              duration,
+            });
+          });
+        });
+        rows.sort(
+          (a, b) => new Date(b.start).getTime() - new Date(a.start).getTime()
+        );
+        return rows;
+      }
+
+      // ===== Export helpers =====
+      function filenameTimestamp() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const ss = String(d.getSeconds()).padStart(2, "0");
+        return `${y}${m}${day}-${hh}${mm}${ss}`;
+      }
+
+      function downloadFile(filename, mimeType, content) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function handleExportJson() {
+        const data = {
+          exportedAt: new Date().toISOString(),
+          weekStart: WEEK_START.toISOString(),
+          theme: state.theme,
+          categories: state.categories,
+          goals: state.goals,
+        };
+        const json = JSON.stringify(data, null, 2);
+        const name = `time-tracker-export-${filenameTimestamp()}.json`;
+        downloadFile(name, "application/json", json);
+      }
+
+      function csvEscape(value) {
+        const str = String(value ?? "");
+        if (/[";,\\n]/.test(str)) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+
+      function handleExportCsv() {
+        const rows = [];
+        // header
+        rows.push(
+          [
+            "sessionId",
+            "categoryId",
+            "categoryName",
+            "startISO",
+            "endISO",
+            "durationMinutes",
+            "assignedGoalId",
+            "assignedGoalName",
+          ].join(",")
+        );
+
+        state.categories.forEach((cat) => {
+          (cat.sessions || []).forEach((s) => {
+            const sStart = new Date(s.start).getTime();
+            const sEnd = new Date(s.end).getTime();
+            if (isNaN(sStart) || isNaN(sEnd)) return;
+            const durationMin = (sEnd - sStart) / 60000;
+            const goal = state.goals.find((g) => g.id === s.assignedGoalId);
+            rows.push(
+              [
+                csvEscape(s.id),
+                csvEscape(cat.id),
+                csvEscape(cat.name),
+                csvEscape(s.start),
+                csvEscape(s.end),
+                csvEscape(durationMin.toFixed(2)),
+                csvEscape(goal ? goal.id : ""),
+                csvEscape(goal ? goal.name : ""),
+              ].join(",")
+            );
+          });
+        });
+
+        const csv = rows.join("\n");
+        const name = `time-tracker-sessions-${filenameTimestamp()}.csv`;
+        downloadFile(name, "text/csv", csv);
+      }
+
+      // ===== Actions =====
+      function handleToggleTheme() {
+        const next = state.theme === "dark" ? "light" : "dark";
+        state.theme = next;
+        saveTheme(next);
+        render();
+      }
+
+      function handleStartCategory(categoryId) {
+        updateState((s) => {
+          if (s.activeCategoryId && s.activeCategoryId !== categoryId) return;
+          if (s.activeCategoryId === categoryId) return;
+          s.activeCategoryId = categoryId;
+          s.activeStart = Date.now();
+          s.errorCategories = "";
+        });
+      }
+
+      function handleStopCategory(categoryId) {
+        if (state.activeCategoryId !== categoryId || !state.activeStart) return;
+        const end = Date.now();
+        const duration = Math.max(0, end - state.activeStart);
+        updateState((s) => {
+          if (duration >= 800) {
+            s.categories = s.categories.map((cat) => {
+              if (cat.id !== categoryId) return cat;
+              const sessions = cat.sessions ? cat.sessions.slice() : [];
+              const id =
+                "s_" +
+                Date.now().toString(36) +
+                "_" +
+                Math.random().toString(36).slice(2, 7);
+              sessions.push({
+                id,
+                start: new Date(s.activeStart).toISOString(),
+                end: new Date(end).toISOString(),
+                assignedGoalId: null,
+              });
+              return { ...cat, sessions };
+            });
+          }
+          s.activeCategoryId = null;
+          s.activeStart = null;
+        });
+      }
+
+      function handleResetCategory(categoryId) {
+        updateState((s) => {
+          if (
+            s.activeCategoryId === categoryId &&
+            !confirm(
+              "This will stop the timer and clear this category's sessions (this will also remove their contribution to goals). Continue?"
+            )
+          ) {
+            return;
+          }
+          if (s.activeCategoryId === categoryId) {
+            s.activeCategoryId = null;
+            s.activeStart = null;
+          }
+          s.categories = s.categories.map((cat) =>
+            cat.id === categoryId ? { ...cat, sessions: [] } : cat
+          );
+        });
+      }
+
+      function handleDeleteCategory(categoryId) {
+        updateState((s) => {
+          if (
+            !confirm(
+              "Delete this time category and all its sessions (and their contribution to goals)?"
+            )
+          )
+            return;
+          if (s.activeCategoryId === categoryId) {
+            s.activeCategoryId = null;
+            s.activeStart = null;
+          }
+          s.categories = s.categories.filter((c) => c.id !== categoryId);
+        });
+      }
+
+      function handleAddCategory(name, hours) {
+        const trimmed = name.trim();
+        const h = Number(hours);
+        if (!trimmed) {
+          updateState((s) => (s.errorCategories = "Give this category a name."));
+          return;
+        }
+        if (!h || h <= 0) {
+          updateState(
+            (s) =>
+              (s.errorCategories =
+                "Weekly target (hours) should be greater than 0.")
+          );
+          return;
+        }
+        const palette = [
+          "#22c55e",
+          "#3b82f6",
+          "#a855f7",
+          "#ec4899",
+          "#f97316",
+        ];
+        const color =
+          palette[state.categories.length % palette.length] || "#22c55e";
+        const id = "c_" + Date.now().toString(36);
+        updateState((s) => {
+          s.categories = s.categories.concat({
+            id,
+            name: trimmed,
+            weeklyMinutes: h * 60,
+            color,
+            sessions: [],
+          });
+          s.errorCategories = "";
+        });
+        const nameInput = document.getElementById("new-category-name");
+        const hoursInput = document.getElementById("new-category-hours");
+        if (nameInput) nameInput.value = "";
+        if (hoursInput) hoursInput.value = "5";
+      }
+
+      function handleAssignSession(sessionId, goalId) {
+        updateState((s) => {
+          s.categories = s.categories.map((cat) => {
+            const sessions = (cat.sessions || []).map((sess) => {
+              if (sess.id !== sessionId) return sess;
+              return {
+                ...sess,
+                assignedGoalId: goalId || null,
+              };
+            });
+            return { ...cat, sessions };
+          });
+        });
+      }
+
+      function handleAddGoal(name, hours) {
+        const trimmed = name.trim();
+        const h = Number(hours);
+        if (!trimmed) {
+          updateState((s) => (s.errorGoals = "Give this goal a name."));
+          return;
+        }
+        if (!h || h <= 0) {
+          updateState(
+            (s) =>
+              (s.errorGoals =
+                "Total time (hours) to achieve goal should be greater than 0.")
+          );
+          return;
+        }
+        const id = "g_" + Date.now().toString(36);
+        updateState((s) => {
+          s.goals = s.goals.concat({
+            id,
+            name: trimmed,
+            requiredMinutes: h * 60,
+          });
+          s.errorGoals = "";
+        });
+        const nameInput = document.getElementById("new-goal-name");
+        const hoursInput = document.getElementById("new-goal-hours");
+        if (nameInput) nameInput.value = "";
+        if (hoursInput) hoursInput.value = "10";
+      }
+
+      function handleUpdateGoal(goalId, name, hours) {
+        const trimmed = name.trim();
+        const h = Number(hours);
+        if (!trimmed || !h || h <= 0) {
+          updateState(
+            (s) =>
+              (s.errorGoals =
+                "Provide a valid name and target hours before saving.")
+          );
+          return;
+        }
+        updateState((s) => {
+          s.goals = s.goals.map((g) =>
+            g.id === goalId
+              ? {
+                  ...g,
+                  name: trimmed,
+                  requiredMinutes: h * 60,
+                }
+              : g
+          );
+          s.errorGoals = "";
+        });
+      }
+
+      function handleDeleteGoal(goalId) {
+        updateState((s) => {
+          if (
+            !confirm(
+              "Delete this goal? Existing sessions will just become unassigned."
+            )
+          )
+            return;
+          s.goals = s.goals.filter((g) => g.id !== goalId);
+          s.categories = s.categories.map((cat) => {
+            const sessions = (cat.sessions || []).map((sess) => {
+              if (sess.assignedGoalId === goalId) {
+                return { ...sess, assignedGoalId: null };
+              }
+              return sess;
+            });
+            return { ...cat, sessions };
+          });
+        });
+      }
+
+      function handleSwitchTab(tab) {
+        if (tab !== "categories" && tab !== "goals") return;
+        updateState((s) => {
+          s.activeTab = tab;
+        });
+      }
+
+      // ===== Render =====
+      function render() {
+        const root = document.getElementById("app-root");
+        const nowTs = Date.now();
+
+        // theme
+        if (state.theme === "light") {
+          document.documentElement.classList.add("theme-light");
+        } else {
+          document.documentElement.classList.remove("theme-light");
+        }
+
+        const weekEnd = new Date(WEEK_START);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        const fmtDate = (d) =>
+          d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        const weekLabel = fmtDate(WEEK_START) + " – " + fmtDate(weekEnd);
+
+        // weekly totals (categories)
+        let totalWeeklyMs = 0;
+        let totalWeeklyTarget = 0;
+        state.categories.forEach((cat) => {
+          totalWeeklyMs += categoryWeeklyMs(cat, nowTs);
+          totalWeeklyTarget += cat.weeklyMinutes * 60 * 1000;
+        });
+        const totalWeeklyFmt = formatTime(totalWeeklyMs);
+
+        const completedCategories = state.categories.filter(
+          (c) => categoryWeeklyPercent(c, nowTs) >= 100
+        ).length;
+
+        const activeCategory = state.categories.find(
+          (c) => c.id === state.activeCategoryId
+        );
+        const activeElapsed =
+          activeCategory && state.activeStart
+            ? Math.max(0, nowTs - state.activeStart)
+            : 0;
+        const activeLabel = formatTime(activeElapsed).label;
+
+        const tabCatsActive = state.activeTab === "categories";
+
+        // categories HTML
+        const categoriesHtml = state.categories
+          .map((cat) => {
+            const weeklyMs = categoryWeeklyMs(cat, nowTs);
+            const progress = categoryWeeklyPercent(cat, nowTs);
+            const running = state.activeCategoryId === cat.id;
+            const indicatorTime = running
+              ? activeLabel
+              : formatTime(weeklyMs).label;
+            const shadowColor = cat.color + "aa";
+
+            return `
+          <article class="category-card" data-category-id="${cat.id}">
+            <div class="item-main">
+              <div class="item-header-row">
+                <div class="item-title-wrap">
+                  <h3 class="item-title">
+                    <span class="item-dot" style="background:${cat.color}; box-shadow:0 0 10px ${shadowColor};"></span>
+                    ${escapeHtml(cat.name)}
+                  </h3>
+                  <span class="item-meta">
+                    Weekly target: ${Math.round(
+                      cat.weeklyMinutes / 60
+                    )}h • Tracked: ${shortLabel(weeklyMs)}
+                  </span>
+                </div>
+                <span class="item-pill ${
+                  progress >= 100 ? "done" : ""
+                }">${progress >= 100 ? "✓ Target hit" : progress + "% done"}</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${progress}%;"></div>
+              </div>
+              <div class="progress-meta">
+                <span>${formatTime(weeklyMs).label}</span>
+                <span>${progress}% • ${shortLabel(
+              cat.weeklyMinutes * 60 * 1000
+            )} target</span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <div>
+                <div class="session-label">${
+                  running ? "Running…" : "This week total"
+                }</div>
+                <div class="session-time">${indicatorTime}</div>
+              </div>
+              <div class="button-row">
+                ${
+                  running
+                    ? `<button class="btn-primary" data-action="stop-category" data-id="${cat.id}">⏹ Stop</button>`
+                    : `<button class="btn-primary" data-action="start-category" data-id="${cat.id}" ${
+                        state.activeCategoryId &&
+                        state.activeCategoryId !== cat.id
+                          ? "disabled"
+                          : ""
+                      }>▶ Start</button>`
+                }
+                <button class="btn-ghost" data-action="reset-category" data-id="${
+                  cat.id
+                }">Reset week</button>
+                <button class="btn-danger" data-action="delete-category" data-id="${
+                  cat.id
+                }">✕</button>
+              </div>
+            </div>
+          </article>
+        `;
+          })
+          .join("");
+
+        const unassigned = allUnassignedSessionsThisWeek(nowTs);
+        const assignHtml =
+          unassigned.length === 0
+            ? `<div class="empty-state">No unassigned time this week. Track something, then come back to map it to goals.</div>`
+            : `<div class="assign-list">
+          ${unassigned
+            .map((row) => {
+              const start = new Date(row.start);
+              const end = new Date(row.end);
+              const when = start.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              return `
+            <div class="assign-row">
+              <div>
+                <div class="assign-meta-main">
+                  ${escapeHtml(row.categoryName)} • ${shortLabel(row.duration)}
+                </div>
+                <div class="assign-meta-sub">
+                  ${when} • ${start.toLocaleDateString()}
+                </div>
+              </div>
+              <div>
+                <select data-session="${row.sessionId}" class="assign-select">
+                  <option value="">Choose goal…</option>
+                  ${state.goals
+                    .map(
+                      (g) =>
+                        `<option value="${g.id}">${escapeHtml(g.name)}</option>`
+                    )
+                    .join("")}
+                </select>
+              </div>
+              <div style="text-align:right;">
+                <button class="btn-ghost" data-action="assign-session" data-id="${
+                  row.sessionId
+                }">Assign</button>
+              </div>
+            </div>
+          `;
+            })
+            .join("")}
+        </div>`;
+
+        // goals HTML
+        const goalsHtml =
+          state.goals.length === 0
+            ? `<div class="empty-state">No goals yet. Add one below and start assigning time to it.</div>`
+            : `<div class="goal-list">
+            ${state.goals
+              .map((g) => {
+                const totalMs = goalTotalMs(g);
+                const pct = goalPercent(g);
+                const clamped = Math.min(100, pct);
+                return `
+              <article class="goal-card" data-goal-id="${g.id}">
+                <div class="item-main">
+                  <div class="item-header-row">
+                    <div class="item-title-wrap">
+                      <h3 class="item-title">
+                        <span class="item-dot" style="background:#facc15;"></span>
+                        ${escapeHtml(g.name)}
+                      </h3>
+                      <span class="item-meta">
+                        Planned total: ${Math.round(
+                          g.requiredMinutes / 60
+                        )}h • Logged so far: ${shortLabel(totalMs)}
+                      </span>
+                    </div>
+                    <span class="item-pill ${
+                      pct >= 100 ? "done" : ""
+                    }">${pct}%</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${clamped}%;"></div>
+                  </div>
+                  <div class="progress-meta">
+                    <span>${formatTime(totalMs).label}</span>
+                    <span>${pct}% of planned time</span>
+                  </div>
+                  <div class="goal-edit-inputs">
+                    <div>
+                      <div class="field-label">Edit name</div>
+                      <input type="text" class="goal-name-input" data-goal="${
+                        g.id
+                      }" value="${escapeHtml(g.name)}" />
+                    </div>
+                    <div>
+                      <div class="field-label">Edit total hours</div>
+                      <input type="number" min="1" max="999" step="1"
+                        class="goal-hours-input" data-goal="${
+                          g.id
+                        }" value="${Math.round(
+                  g.requiredMinutes / 60
+                )}" />
+                    </div>
+                    <div style="display:flex; align-items:flex-end; justify-content:flex-end;">
+                      <button class="btn-ghost" data-action="update-goal" data-id="${
+                        g.id
+                      }">Save</button>
+                    </div>
+                  </div>
+                  <div class="info-note">
+                    You can overshoot: progress can go above 100% if you spend more time than planned.
+                  </div>
+                </div>
+                <div class="item-actions">
+                  <div>
+                    <div class="session-label">Total time attributed</div>
+                    <div class="session-time">${shortLabel(totalMs)}</div>
+                  </div>
+                  <div class="button-row">
+                    <button class="btn-danger" data-action="delete-goal" data-id="${
+                      g.id
+                    }">Delete</button>
+                  </div>
+                </div>
+              </article>
+            `;
+              })
+              .join("")}
+          </div>`;
+
+        const categoriesSection = `
+          <section>
+            <div class="section-header">
+              <div>
+                <h2>Time categories</h2>
+                <div class="section-subtitle">
+                  These are things you spend time on every week (DSA, Gym, Project X…).
+                </div>
+              </div>
+              <div class="section-right-note">
+                You track time here & later map it to goals.
+              </div>
+            </div>
+
+            ${
+              state.categories.length === 0
+                ? `<div class="empty-state">No categories yet. Add your first weekly focus below 👇</div>`
+                : `<div class="category-list">${categoriesHtml}</div>`
+            }
+
+            <div class="card add-card">
+              <form id="add-category-form" class="add-grid">
+                <div>
+                  <div class="field-label">New category name</div>
+                  <input id="new-category-name" type="text" placeholder="e.g. DSA grind, Gym, Reading" />
+                </div>
+                <div>
+                  <div class="field-label">Weekly target (hours)</div>
+                  <input id="new-category-hours" type="number" min="1" max="80" step="1" value="5" />
+                </div>
+                <div style="display:flex; align-items:flex-end; justify-content:flex-end;">
+                  <button type="submit" class="btn-primary">＋ Add category</button>
+                </div>
+              </form>
+              ${
+                state.errorCategories
+                  ? `<div class="error-text">${escapeHtml(
+                      state.errorCategories
+                    )}</div>`
+                  : ""
+              }
+              <div class="tiny-text">
+                Each category's weekly time resets conceptually every week. Resetting a category clears its sessions (and removes those contributions from goals).
+              </div>
+            </div>
+
+            <div class="card assign-card">
+              <div class="card-label">Assign this week's time to goals</div>
+              ${assignHtml}
+            </div>
+          </section>
+        `;
+
+        const goalsSection = `
+          <section>
+            <div class="section-header">
+              <div>
+                <h2>Goals</h2>
+                <div class="section-subtitle">
+                  Define big goals and how much total time you think they’ll need.
+                </div>
+              </div>
+              <div class="section-right-note">
+                Progress comes from sessions you assign from categories.
+              </div>
+            </div>
+
+            ${goalsHtml}
+
+            <div class="card add-card">
+              <form id="add-goal-form" class="add-grid add-grid-goals">
+                <div>
+                  <div class="field-label">New goal name</div>
+                  <input id="new-goal-name" type="text" placeholder="e.g. Finish OS textbook, Build SaaS MVP" />
+                </div>
+                <div>
+                  <div class="field-label">Total hours to achieve</div>
+                  <input id="new-goal-hours" type="number" min="1" max="999" step="1" value="10" />
+                </div>
+                <div style="display:flex; align-items:flex-end; justify-content:flex-end;">
+                  <button type="submit" class="btn-primary">＋ Add goal</button>
+                </div>
+              </form>
+              ${
+                state.errorGoals
+                  ? `<div class="error-text">${escapeHtml(
+                      state.errorGoals
+                    )}</div>`
+                  : ""
+              }
+              <div class="tiny-text">
+                You can always edit goal name and total hours. If you spend more time than planned, the progress will go beyond 100%.
+              </div>
+            </div>
+          </section>
+        `;
+
+        root.innerHTML = `
+      <div class="app-shell">
+        <div class="glow glow-blue"></div>
+        <div class="glow glow-violet"></div>
+        <div class="app-inner">
+          <header class="app-header">
+            <div class="app-title">
+              <h1>
+                ⏱️ Weekly Time Tracker
+                <span class="pill">
+                  <span class="pill-dot"></span>
+                  Live • Local only
+                </span>
+              </h1>
+              <div class="subtitle">
+                Track time on categories, then map it onto goals you care about.
+              </div>
+            </div>
+            <div class="header-right">
+              <button class="theme-toggle-btn" id="theme-toggle">
+                <span class="icon">${state.theme === "dark" ? "🌞" : "🌙"}</span>
+                ${state.theme === "dark" ? "Light mode" : "Dark mode"}
+              </button>
+              <div class="small-tag">${weekLabel}</div>
+            </div>
+          </header>
+
+          <section class="week-summary">
+            <div class="card">
+              <div class="card-label">This week (all categories)</div>
+              <div class="headline-row">
+                <span class="time-main">${totalWeeklyFmt.label}</span>
+                <span class="caption">
+                  tracked across ${state.categories.length} categor${
+          state.categories.length === 1 ? "y" : "ies"
+        }
+                </span>
+              </div>
+              <div class="summary-subrow">
+                <span>${completedCategories} hit weekly target • ${
+          state.categories.length - completedCategories
+        } in progress</span>
+                <span>Weekly target total: ${
+                  totalWeeklyTarget ? shortLabel(totalWeeklyTarget) : "—"
+                }</span>
+              </div>
+              <div class="chip-row">
+                <span class="chip">
+                  <span class="chip-dot"></span>
+                  ${state.activeCategoryId ? "Timer running" : "No timer running"}
+                </span>
+                <span class="badge-soft">
+                  🧠 Start on a category, then later assign the time to a goal.
+                </span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-label">Current focus</div>
+              ${
+                activeCategory
+                  ? `
+                <div class="headline-row">
+                  <span class="time-main" style="font-size:1.4rem;">${activeLabel}</span>
+                  <span class="caption">${escapeHtml(activeCategory.name)}</span>
+                </div>
+                <div class="tiny-text">
+                  This session will appear under "Assign this week's time" once you stop it.
+                </div>
+              `
+                  : `
+                <div class="headline-row">
+                  <span class="time-main" style="font-size:1.4rem;">—</span>
+                  <span class="caption">Nothing running right now</span>
+                </div>
+                <div class="tiny-text">
+                  Pick a category below and hit Start when you actually begin doing it in real life.
+                </div>
+              `
+              }
+            </div>
+          </section>
+
+          <div style="display:flex; justify-content:flex-start; margin-top:14px;">
+            <div class="tabs-row">
+              <button class="tab-btn ${
+                tabCatsActive ? "active" : ""
+              }" data-tab="categories">
+                <span class="icon">📆</span>
+                Time categories
+              </button>
+              <button class="tab-btn ${
+                !tabCatsActive ? "active" : ""
+              }" data-tab="goals">
+                <span class="icon">🎯</span>
+                Goals
+              </button>
+            </div>
+          </div>
+
+          <div class="sections-wrap">
+            ${tabCatsActive ? categoriesSection : goalsSection}
+          </div>
+
+          <section class="card add-card export-card">
+            <div class="card-label">Backup & export</div>
+            <div class="tiny-text">
+              Export your data so you can store it safely or analyze it elsewhere. JSON is a full backup; CSV is a flat list of all sessions.
+            </div>
+            <div class="export-buttons">
+              <button id="export-json-btn" class="btn-ghost">💾 Export JSON backup</button>
+              <button id="export-csv-btn" class="btn-ghost">📄 Export CSV (sessions)</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    `;
+
+        // Wire theme toggle
+        const themeBtn = document.getElementById("theme-toggle");
+        if (themeBtn) {
+          themeBtn.addEventListener("click", handleToggleTheme);
+        }
+
+        // Wire tab buttons
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tab = btn.getAttribute("data-tab");
+            handleSwitchTab(tab);
+          });
+        });
+
+        // Wire category buttons
+        document
+          .querySelectorAll("button[data-action=start-category]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              handleStartCategory(btn.getAttribute("data-id"));
+            });
+          });
+
+        document
+          .querySelectorAll("button[data-action=stop-category]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              handleStopCategory(btn.getAttribute("data-id"));
+            });
+          });
+
+        document
+          .querySelectorAll("button[data-action=reset-category]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              handleResetCategory(btn.getAttribute("data-id"));
+            });
+          });
+
+        document
+          .querySelectorAll("button[data-action=delete-category]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              handleDeleteCategory(btn.getAttribute("data-id"));
+            });
+          });
+
+        // Add category form
+        const addCatForm = document.getElementById("add-category-form");
+        if (addCatForm) {
+          addCatForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById("new-category-name");
+            const hoursInput = document.getElementById("new-category-hours");
+            handleAddCategory(nameInput.value, hoursInput.value);
+          });
+        }
+
+        // Assign sessions
+        document
+          .querySelectorAll("button[data-action=assign-session]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const sessionId = btn.getAttribute("data-id");
+              const select = document.querySelector(
+                'select.assign-select[data-session="' + sessionId + '"]'
+              );
+              const value = select ? select.value : "";
+              if (!value) {
+                alert("Choose a goal to assign this time to.");
+                return;
+              }
+              handleAssignSession(sessionId, value);
+            });
+          });
+
+        // Add goal form
+        const addGoalForm = document.getElementById("add-goal-form");
+        if (addGoalForm) {
+          addGoalForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById("new-goal-name");
+            const hoursInput = document.getElementById("new-goal-hours");
+            handleAddGoal(nameInput.value, hoursInput.value);
+          });
+        }
+
+        // Goal update & delete
+        document
+          .querySelectorAll("button[data-action=update-goal]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-id");
+              const nameInput = document.querySelector(
+                '.goal-name-input[data-goal="' + id + '"]'
+              );
+              const hoursInput = document.querySelector(
+                '.goal-hours-input[data-goal="' + id + '"]'
+              );
+              handleUpdateGoal(id, nameInput.value, hoursInput.value);
+            });
+          });
+
+        document
+          .querySelectorAll("button[data-action=delete-goal]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              handleDeleteGoal(btn.getAttribute("data-id"));
+            });
+          });
+
+        // Export buttons
+        const exportJsonBtn = document.getElementById("export-json-btn");
+        if (exportJsonBtn) {
+          exportJsonBtn.addEventListener("click", handleExportJson);
+        }
+        const exportCsvBtn = document.getElementById("export-csv-btn");
+        if (exportCsvBtn) {
+          exportCsvBtn.addEventListener("click", handleExportCsv);
+        }
+      }
+
+      // initial render + timer tick
+      render();
+
+      setInterval(() => {
+        if (state.activeCategoryId && state.activeStart) {
+          render();
+        }
+      }, 1000);
+    </script>
+  </body>
+</html>
